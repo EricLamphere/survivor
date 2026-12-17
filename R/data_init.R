@@ -60,15 +60,9 @@ gs_auth <- function(
         if (nzchar(json_key_b64)) {
             cli::cli_alert_info("Authenticating with method #3: base64 encoded service account key")
             json_key <- rawToChar(base64enc::base64decode(json_key_b64))
-            service_account_info <- jsonlite::fromJSON(json_key)
-            
-            googlesheets4::gs4_auth(
-                credentials = gargle::credentials_service_account(
-                    info = service_account_info,
-                    scopes = scopes
-                ),
-                scopes = scopes
-            )
+
+            # `path` accepts the service account JSON as a string, not just a file path
+            googlesheets4::gs4_auth(path = json_key, scopes = scopes)
             cli::cli_alert_success("Authenticated via base64 encoded service account key")
             return(invisible(NULL))
         }
