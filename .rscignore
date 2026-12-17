@@ -1,0 +1,9 @@
+.secrets
+.Rhistory
+.Rproj.user
+.claude
+.github
+.DS_Store
+CLAUDE.md
+data-raw
+deploy

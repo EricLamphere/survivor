@@ -23,9 +23,11 @@ devtools::document()
 pkgload::load_all()
 ```
 
-**Deployment** is via GitHub Actions (`.github/workflows/`):
-- Push to `main` → auto-deploys to dev (`survivor_dev` on shinyapps.io)
-- Manual trigger → production (`survivor` on shinyapps.io)
+**Deployment** is to Posit Connect Cloud (migrated from shinyapps.io), via `deploy/rsconnect_deploy.R`:
+- Locally: `Rscript deploy/rsconnect_deploy.R prod` (or `dev`). Logs in with `rsconnect::connectCloudUser()` if needed and builds `GCP_SERVICE_ACCOUNT_KEY_BASE64` from `.secrets/gcp-service-account.json`
+- GitHub Actions (manual trigger): `deploy_dev.yml` / `deploy_production.yml` call the reusable `_deploy.yml`, which authenticates with Connect Cloud client credentials (`RSCONNECT_CLIENT_ID` / `RSCONNECT_CLIENT_SECRET` secrets)
+- Every deploy syncs `GCP_SERVICE_ACCOUNT_KEY_BASE64` to the content as a Connect Cloud secret (`deployApp(envVars = ...)`). `.secrets/` is excluded from the bundle by `.rscignore`
+- Content ids for each target live in `TARGETS` in the deploy script. Requires rsconnect >= 1.12.0
 
 ## Architecture
 
@@ -58,7 +60,7 @@ pkgload::load_all()
 `gs_auth()` tries three methods in order:
 1. `.secrets/gcp-service-account.json` (local file, gitignored)
 2. Cached OAuth token
-3. `GCP_SERVICE_ACCOUNT_KEY_BASE64` environment variable (used in CI/CD)
+3. `GCP_SERVICE_ACCOUNT_KEY_BASE64` environment variable (used on Connect Cloud, where it's stored as a content secret)
 
 ### Global State
 
