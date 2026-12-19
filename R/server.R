@@ -36,6 +36,9 @@ server <- function(input, output, session) {
     
     # Outputs ----
     ## table & data refresh ----
+    # bumped by the Admin page after it writes to the sheet
+    sheet_updated <- shiny::reactiveVal(0)
+
     refresh_data <- shiny::reactive({
         counter <<- counter + 1
         if (counter > 1) {
@@ -47,6 +50,7 @@ server <- function(input, output, session) {
     }) |> 
         shiny::bindEvent(
             input$refresh_data,
+            sheet_updated(),
             ignoreNULL = FALSE
         )
     
@@ -191,6 +195,13 @@ server <- function(input, output, session) {
     
     ## season pots plot ----
     output$season_pots_plot <- shiny::renderPlot({ ui_create_season_pots_plot() })
+
+    ## admin ----
+    admin_server(
+        "admin",
+        refresh_data = refresh_data,
+        on_sheet_updated = function() sheet_updated(sheet_updated() + 1)
+    )
 
     ## season navigation buttons ----
     output$season_nav_buttons <- shiny::renderUI({

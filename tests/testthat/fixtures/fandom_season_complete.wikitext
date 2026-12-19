@@ -1,0 +1,43 @@
+{{Season
+| version           = {{version|us}}
+| days              = 26 
+}}
+==Castaways==
+{| class="wikitable sortable"
+! colspan="2" rowspan="2"| Contestant
+! class="unsortable" rowspan="2"| Finish
+|-
+| {{tribebox2|toka}}[[File:S99 amy t.png|70px|link=Amy Adams]]
+| align="left"| '''[[Amy Adams]]'''<br /><small>24, Providence, RI</small>
+| 1st Voted Out<br />Day 3
+| 6
+|-
+| {{tribebox2|savu}}[[File:S99 bo t.png|70px|link=Bo Brown]]
+| align="left"| '''[[Bo Brown]]'''<br /><small>34, Toronto, ON</small>
+| Quit<br />Day 6
+| 0
+|-
+| {{tribebox2|savu}}[[File:S99 cy t.png|70px|link=Cy Chen]]
+| align="left"| {{nowrap|'''[[Cy Chen]]'''}}<br /><small>25</small>
+| 2nd Voted Out<br />Day 6
+| 4
+|-
+| {{tribebox2|toka}}[[File:S99 di t.png|70px|link=Di Diaz]]
+| align="left"| '''[[Di Diaz]]'''<br /><small>27</small>
+| 3rd Voted Out{{efn|Voted out on Day 3 of the merge}}<br />Day 9
+| 2
+|-
+| {{tribebox2|toka}}[[File:S99 ed t.png|70px|link=Ed Evans]]
+| align="left"| '''[[Ed Evans]]'''<br /><small>30</small>
+| rowspan="2" | Runners-Up
+| 10
+|-
+| {{tribebox2|toka}}[[File:S99 fay t.png|70px|link=Fay Fox]]
+| align="left"| '''[[Fay Fox]]'''<br /><small>30</small>
+| 11
+|-
+| {{tribebox2|savu}}[[File:S99 gus t.png|70px|link=Gus Green]]
+| align="left"| '''[[Gus Green]]'''<br /><small>40</small>
+| Sole Survivor
+| 0
+|}

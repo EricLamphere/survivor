@@ -28,7 +28,12 @@ Imports:
     DT,
     ggplot2,
     survivoR,
-    jsonlite
+    jsonlite,
+    base64enc
+Suggests:
+    testthat (>= 3.0.0),
+    withr
+Config/testthat/edition: 3
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
 LazyData: true

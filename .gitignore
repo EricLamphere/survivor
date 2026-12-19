@@ -6,3 +6,4 @@ README.html
 .secrets
 **/*.venv
 **/*.claude
+.Renviron

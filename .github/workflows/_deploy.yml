@@ -3,6 +3,7 @@
 # Repo secrets needed:
 #   RSCONNECT_CLIENT_ID, RSCONNECT_CLIENT_SECRET  Connect Cloud client credentials
 #   GCP_SERVICE_ACCOUNT_KEY_BASE64                synced to the content as a Connect Cloud secret
+#   ADMIN_PASSWORD (optional)                     Admin page password, synced as a secret when set
 #   GH_READ_TOKEN (optional)                      for installing GitHub packages, falls back to github.token
 # Repo variables (optional):
 #   CONNECT_CONTENT_ID_DEV, CONNECT_CONTENT_ID_PROD  override the ids in deploy/rsconnect_deploy.R
@@ -44,5 +45,6 @@ jobs:
                 RSCONNECT_CLIENT_ID: ${{ secrets.RSCONNECT_CLIENT_ID }}
                 RSCONNECT_CLIENT_SECRET: ${{ secrets.RSCONNECT_CLIENT_SECRET }}
                 GCP_SERVICE_ACCOUNT_KEY_BASE64: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY_BASE64 }}
+                ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
                 CONNECT_CONTENT_ID: ${{ inputs.target == 'prod' && vars.CONNECT_CONTENT_ID_PROD || vars.CONNECT_CONTENT_ID_DEV }}
               run: Rscript deploy/rsconnect_deploy.R ${{ inputs.target }}

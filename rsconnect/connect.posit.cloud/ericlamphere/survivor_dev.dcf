@@ -1,0 +1,12 @@
+name: survivor_dev
+title: survivor_dev
+username: ericlamphere
+account: ericlamphere
+server: connect.posit.cloud
+envVars: GCP_SERVICE_ACCOUNT_KEY_BASE64
+hostUrl: https://api.connect.posit.cloud/v1
+appId: 01a283f7-7834-b86b-c38c-a6e9deb02509
+appGuid:
+bundleId:
+url: https://connect.posit.cloud/ericlamphere/content/01a283f7-7834-b86b-c38c-a6e9deb02509
+version: 1

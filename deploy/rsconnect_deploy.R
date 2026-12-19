@@ -16,11 +16,22 @@
 #   stored as an encrypted secret on the Connect Cloud content. It is never
 #   bundled. Locally, if the env var isn't set, it's built from
 #   .secrets/gcp-service-account.json for this session only.
+#
+# Admin password secret
+#   ADMIN_PASSWORD gates the app's Admin page. Set it in .Renviron (gitignored,
+#   excluded from the bundle) or the shell before deploying, or set it once in
+#   the Connect Cloud content settings. If unset here, the deploy leaves the
+#   stored value alone; if unset everywhere, the Admin page stays disabled.
 
 MIN_RSCONNECT <- "1.12.0"
 CC_SERVER     <- "connect.posit.cloud"
 CC_ACCOUNT    <- Sys.getenv("RSCONNECT_ACCOUNT", "ericlamphere")
-SECRET_VARS   <- c("GCP_SERVICE_ACCOUNT_KEY_BASE64")
+# ADMIN_PASSWORD (Admin page) is sent only when set, so a deploy without it
+# keeps the value already stored on the content instead of blanking it
+SECRET_VARS   <- c(
+    "GCP_SERVICE_ACCOUNT_KEY_BASE64",
+    if (nzchar(Sys.getenv("ADMIN_PASSWORD"))) "ADMIN_PASSWORD"
+)
 
 # Connect Cloud content IDs (from each app's URL:
 # https://connect.posit.cloud/<account>/content/<content-id>).

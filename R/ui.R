@@ -47,6 +47,10 @@ ui <- function(input) {
             shinydashboard::menuItem(
                 glue::glue("Winners Club {emoji::emoji('star')}"), 
                 tabName = "winners"
+            ),
+            shinydashboard::menuItem(
+                glue::glue("Admin {emoji::emoji('wrench')}"),
+                tabName = "admin"
             )
         )
     )
@@ -116,6 +120,10 @@ ui <- function(input) {
                 shiny::h4("Winners Club"),
                 shiny::tags$li("A summary tile for each person who has won the pool"),
                 shiny::tags$li("Plots summarizing the pots for previous seasons and net gains/losses"),
+                
+                shiny::h4("Admin"),
+                shiny::tags$li("Password-protected tools for pool admins"),
+                shiny::tags$li("Record who was voted out (typed in or suggested from the Fandom wiki), update the Google Sheet, and refresh the app"),
                 
                 shiny::h4("More to come..."),
                 shiny::tags$li("Pictures of castaways in the current season"),
@@ -239,6 +247,12 @@ ui <- function(input) {
                         shiny::plotOutput("season_pots_plot")
                     )
                 )
+            ),
+            
+            # ADMIN ----
+            shinydashboard::tabItem(
+                "admin",
+                admin_ui("admin")
             )
         )
     )

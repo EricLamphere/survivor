@@ -90,8 +90,15 @@ gs_auth <- function(
 #' 
 #' @export
 gs_get_srvivor_data <- function(tab_name) {
-    sheet_id <- "1-lTGtzfeH4_Fq0hq6p5WsC760F3x0Ir4TbN7gLMu2UM"
-    googlesheets4::read_sheet(sheet_id, sheet = tab_name)
+    googlesheets4::read_sheet(survivor_sheet_id(), sheet = tab_name)
+}
+
+
+#' Survivor Pool Spreadsheet ID
+#'
+#' The Google Sheet that holds pool data for seasons 44 onward
+survivor_sheet_id <- function() {
+    "1-lTGtzfeH4_Fq0hq6p5WsC760F3x0Ir4TbN7gLMu2UM"
 }
 
 

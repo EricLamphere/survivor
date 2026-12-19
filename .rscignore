@@ -7,3 +7,5 @@
 CLAUDE.md
 data-raw
 deploy
+.Renviron
+tests
