@@ -13,5 +13,9 @@ set_participant_picking_order(participants_enriched, season_picks)
 }
 \description{
 For each season, set the picking order. If no previous season, pick randomly.
-If there's a new participant, they are placed last.
+If there's a new participant, they are placed last. Otherwise the order is
+the reverse of the previous season's pool standings. Participants tied in
+those standings are separated by the Rules: whoever picked first in the
+previous season picks later in the next one. Seasons are processed in order
+because that tie-break needs the previous season's computed picking order.
 }

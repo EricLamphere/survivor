@@ -161,12 +161,28 @@ calculate_castaway_fields <- function(seasons_tbl) {
         dplyr::group_by(season) |>
         dplyr::mutate(
             castaway_day_with_tie_breaker = dplyr::if_else(is.na(castaway_tie_breaker), castaway_day, castaway_day + 1/(1+castaway_tie_breaker)),
-            castaway_rank = dplyr::if_else(is.na(castaway_day_with_tie_breaker), NA, 1 + dplyr::n() - rank(castaway_day_with_tie_breaker)),
+            castaway_rank = .rank_lasted_longest(castaway_day_with_tie_breaker, dplyr::n()),
             castaway_eliminated = dplyr::if_else(!is.na(castaway_day), TRUE, FALSE),
             sole_survivor = dplyr::if_else(castaway_rank == 1, TRUE, FALSE)
         ) |>
         dplyr::ungroup()
 }
+
+#' Rank by How Long Each Castaway Lasted
+#'
+#' 1 = lasted longest. A true tie (same day and same tie-breaker) shares the
+#' better rank (e.g. two runners-up are both 2nd). `NA` (still in the game)
+#' stays `NA`, and eliminated castaways rank from the bottom (`n`, `n - 1`, ...)
+#' so ranks are stable while a season is in progress.
+#'
+#' @param lasted Day voted out plus tie-breaker fraction; `NA` if still in
+#' @param n Number of castaways (or picks) being ranked
+#' @keywords internal
+.rank_lasted_longest <- function(lasted, n) {
+    ranks <- n + 1 - rank(lasted, ties.method = "max", na.last = TRUE)
+    dplyr::if_else(is.na(lasted), NA_real_, as.numeric(ranks))
+}
+
 
 #' Calculate Payments & Rank
 #' 
@@ -214,17 +230,15 @@ calculate_participant_fields <- function(seasons_tbl) {
         season_with_payments <- dplyr::mutate(season_with_payments, participant_payment = participant_payment + season_sole_survivor_bonus)
     }
     
+    # Losers pay; winners pay nothing. Tied winners split the pot evenly.
+    n_winners <- sum(season_with_payments$participant_winner)
     season_with_payments <-
         season_with_payments |>
         dplyr::mutate(
+            participant_payment = dplyr::if_else(participant_winner, 0, participant_payment),
             participant_payment = dplyr::if_else(
                 participant_winner,
-                0,
-                participant_payment
-            ),
-            participant_payment = dplyr::if_else(
-                participant_winner,
-                sum(participant_payment),
+                sum(participant_payment) / n_winners,
                 participant_payment
             )
         )
@@ -241,7 +255,7 @@ calculate_participant_fields <- function(seasons_tbl) {
     
     picks |>
         dplyr::mutate(
-            participant_rank = dplyr::if_else(is.na(castaway_day_with_tie_breaker), NA, 1 + n_participants - rank(castaway_day_with_tie_breaker))
+            participant_rank = .rank_lasted_longest(castaway_day_with_tie_breaker, n_participants)
         )
 }
 
@@ -427,7 +441,11 @@ create_season_picks <- function(all_data = NULL, augment_with_historical = TRUE)
 #' Get Participant Picking Order
 #' 
 #' For each season, set the picking order. If no previous season, pick randomly.
-#' If there's a new participant, they are placed last.
+#' If there's a new participant, they are placed last. Otherwise the order is
+#' the reverse of the previous season's pool standings. Participants tied in
+#' those standings are separated by the Rules: whoever picked first in the
+#' previous season picks later in the next one. Seasons are processed in order
+#' because that tie-break needs the previous season's computed picking order.
 #' 
 #' @param participants_enriched Participants data with full name joined in
 #' @param season_picks Season picks dataset
@@ -439,35 +457,60 @@ set_participant_picking_order <- function(participants_enriched, season_picks) {
             ~ dplyr::distinct(dplyr::select(.x, -season))
         )
     
-    season_rankings <- 
-        season_picks |> 
-        dplyr::filter(!is.na(participant_id)) |> 
-        dplyr::distinct(season, participant_id, participant_rank) |> 
-        dplyr::arrange(season, desc(participant_rank)) |> 
-        dplyr::group_by(season) |> 
-        dplyr::mutate(next_season_picking_order = max(c(-Inf, participant_rank), na.rm = TRUE) + 1 - participant_rank) |> 
-        dplyr::ungroup() |> 
-        split(~season) |> 
-        purrr::map(~ dplyr::select(.x, -c(season, participant_rank)))
-    
-    seasons_in_play <- unique(
-        names(valid_participants),
-        names(season_rankings)
-    )
-    
-    seasons_in_play |> 
-        purrr::map(
-            ~ .set_participant_picking_order__szn(
-                season_participants = valid_participants[[.x]],
-                previous_season_rankings = season_rankings[[as.character(as.integer(.x) - 1)]]
-            ) |> 
-                dplyr::mutate(season = as.integer(.x))
-        ) |> 
-        dplyr::bind_rows() |> 
+    season_ranks <-
+        season_picks |>
+        dplyr::filter(!is.na(participant_id)) |>
+        dplyr::distinct(season, participant_id, participant_rank) |>
+        split(~season)
+
+    seasons_in_play <- sort(as.integer(names(valid_participants)))
+    computed <- list()
+    for (szn in seasons_in_play) {
+        key <- as.character(szn)
+        prev_key <- as.character(szn - 1)
+        prev_rankings <- .next_season_picking_order(season_ranks[[prev_key]], computed[[prev_key]])
+        computed[[key]] <- .set_participant_picking_order__szn(
+            season_participants = valid_participants[[key]],
+            previous_season_rankings = prev_rankings
+        ) |>
+            dplyr::mutate(season = szn)
+    }
+
+    computed |>
+        dplyr::bind_rows() |>
         dplyr::select(
             season, dplyr::starts_with("participant_"), dplyr::everything()
         )
 }
+
+
+#' Next Season's Picking Order From This Season's Standings
+#'
+#' Worst pool rank picks first. Ties in `participant_rank` go to whoever picked
+#' later this season (the one who picked first picks later next season).
+#'
+#' @param ranks One season's `participant_id` and `participant_rank`, or `NULL`
+#' @param picking_order That season's computed picking order, or `NULL`
+#' @keywords internal
+.next_season_picking_order <- function(ranks, picking_order) {
+    if (is.null(ranks)) return(NULL)
+    current_order <- if (is.null(picking_order)) {
+        dplyr::tibble(participant_id = character(), current_order = numeric())
+    } else {
+        dplyr::transmute(picking_order, participant_id, current_order = picking_order)
+    }
+
+    ranks |>
+        dplyr::left_join(current_order, by = "participant_id") |>
+        dplyr::arrange(dplyr::desc(participant_rank), dplyr::desc(current_order)) |>
+        dplyr::mutate(
+            next_season_picking_order = dplyr::if_else(
+                is.na(participant_rank), NA_real_, as.numeric(dplyr::row_number())
+            )
+        ) |>
+        dplyr::select(participant_id, next_season_picking_order)
+}
+
 
 .set_participant_picking_order__szn <- function(season_participants, previous_season_rankings) {
     if (all(!is.na(season_participants$picking_order))) {

@@ -396,12 +396,13 @@ ui_create_season_pots_plot <- function() {
             )
         ) +
         ggplot2::geom_bar(stat = 'identity') +
-        ggplot2::scale_y_continuous(labels = scales::dollar) +
+        # extra room on the right for the bar labels, e.g. "$94 ($47 each)"
+        ggplot2::scale_y_continuous(labels = scales::dollar, expand = ggplot2::expansion(mult = c(0, 0.25))) +
         ggplot2::scale_fill_manual(values = "forestgreen") +
         ggplot2::coord_flip() +
         ggplot2::geom_text(
             ggplot2::aes(
-                label = scales::dollar(participant_payment),
+                label = pot_label,
                 x = grp,
                 hjust = -0.05
             )
@@ -415,13 +416,39 @@ ui_create_season_pots_plot <- function() {
 }
 
 .season_pot__base_data <- function() {
-    get_pool_winners_table() |> 
+    .season_pot__summarise(get_pool_winners_table())
+}
+
+
+# Format each amount on its own so one $12.50 doesn't turn $47 into $47.00
+.dollars <- function(x) {
+    vapply(x, function(v) scales::dollar(v), character(1), USE.NAMES = FALSE)
+}
+
+
+# One bar per season: tied winners share a label and their halves add up to the pot
+.season_pot__summarise <- function(winners) {
+    winners |>
+        dplyr::group_by(season) |>
+        dplyr::summarise(
+            n_winners = dplyr::n(),
+            names = paste(participant_full_name, collapse = " & "),
+            participant_payment = sum(participant_payment),
+            .groups = "drop"
+        ) |>
+        dplyr::arrange(season) |>
         dplyr::mutate(
+            pot_label = ifelse(
+                n_winners > 1,
+                paste0(.dollars(participant_payment), " (", .dollars(participant_payment / n_winners), " each)"),
+                .dollars(participant_payment)
+            ),
+            label = ifelse(n_winners > 1, "Winners", "Winner"),
             grp = factor(
                 glue::glue(
                     "Season {season} 
-                    Winner: {participant_full_name}"
-                ), 
+                    {label}: {names}"
+                ),
                 ordered = TRUE
             )
         )

@@ -97,6 +97,7 @@ ui <- function(input) {
                 shiny::tags$li("Whosevers castaway lasts the longest wins"),
                 shiny::tags$li("The loser pays $1 per day for each additional day the winner lasted compared to the player they chose"),
                 shiny::tags$li("If the winners player is the sole survivor, then each loser must pay an additional $5 to the winner"),
+                shiny::tags$li("If there's a true tie for first (e.g. both picks are runners-up with the same number of jury votes), the tied players don't pay each other and split the winnings evenly"),
                 shiny::tags$li("If two players survivors are voted off the same day, the player who picked first in the current season will pick second in the following season"),
                 shiny::br(),
                 
@@ -238,9 +239,8 @@ ui <- function(input) {
             # WINNERS CLUB ----
             shinydashboard::tabItem(
                 "winners",
-                shiny::fluidRow(
-                    ui_create_winners_tiles(),  
-                ),
+                # rendered in the server so it follows "Refresh data" and admin updates
+                shiny::uiOutput("winners_tiles"),
                 shiny::fluidRow(
                     shiny::splitLayout(
                         shiny::plotOutput("gain_loss_plot"),

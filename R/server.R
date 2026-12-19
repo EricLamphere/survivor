@@ -154,17 +154,11 @@ server <- function(input, output, session) {
     
     
     output$pool_winner_box <- shinydashboard::renderInfoBox({
-        pool_winner_pick <- pool_winner_pick()
-        winner_pick <- unname(pool_winner_pick)
-        pool_winner <- names(pool_winner_pick)
-        sole_survivor <- sole_survivor()
-        if (!is.null(sole_survivor) && !is.null(pool_winner_pick) && pool_winner_pick == sole_survivor) {
-            winner_pick <- glue::glue("{emoji::emoji('tada')} {winner_pick} {emoji::emoji('tada')} -- Sole survivor bonus!!")
-        }
+        text <- .pool_winner_text(pool_winner_pick(), sole_survivor())
         shinydashboard::infoBox(
-            glue::glue("Season {force_season_number(season_input())} pool winner"), 
-            glue::glue("{emoji::emoji('star')} {pool_winner} {emoji::emoji('star')}"),
-            subtitle = paste0(winner_pick),
+            glue::glue("Season {force_season_number(season_input())} {text$title_suffix}"),
+            text$winners,
+            subtitle = text$picks,
             icon = shiny::icon("star"),
             color = "green",
             fill = TRUE
@@ -191,10 +185,22 @@ server <- function(input, output, session) {
     })
     
     ## total gain/loss plot ----
-    output$gain_loss_plot <- shiny::renderPlot({ ui_create_gain_loss_plot() })
+    ## winners club ----
+    output$winners_tiles <- shiny::renderUI({
+        refresh_data()
+        shiny::fluidRow(ui_create_winners_tiles())
+    })
+
+    output$gain_loss_plot <- shiny::renderPlot({
+        refresh_data()
+        ui_create_gain_loss_plot()
+    })
     
     ## season pots plot ----
-    output$season_pots_plot <- shiny::renderPlot({ ui_create_season_pots_plot() })
+    output$season_pots_plot <- shiny::renderPlot({
+        refresh_data()
+        ui_create_season_pots_plot()
+    })
 
     ## admin ----
     admin_server(

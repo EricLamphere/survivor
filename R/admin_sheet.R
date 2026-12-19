@@ -49,12 +49,13 @@ admin_plan_eliminations <- function(castaways, szn, changes, allow_corrections =
     after <- .admin_simulate(current, plan)
     state <- .admin_season_state(after)
 
+    ties <- .admin_tie_check(after)
     errors <- c(
         .admin_correction_errors(current, plan, allow_corrections),
-        .admin_tie_errors(after),
+        ties$errors,
         state$errors
     )
-    .admin_plan_result(plan = plan, after = after, errors = errors, warnings = state$warnings)
+    .admin_plan_result(plan = plan, after = after, errors = errors, warnings = c(ties$warnings, state$warnings))
 }
 
 
@@ -152,16 +153,29 @@ admin_plan_eliminations <- function(castaways, szn, changes, allow_corrections =
 }
 
 
-.admin_tie_errors <- function(after) {
+# Same-day castaways each need a tie-breaker (1 = lasted longest). Equal
+# tie-breakers on the same day record a true tie (e.g. runners-up with the
+# same number of jury votes): allowed, but called out in the preview.
+.admin_tie_check <- function(after) {
     out <- after[!is.na(after$castaway_day), ]
     tied_days <- sort(unique(out$castaway_day[duplicated(out$castaway_day)]))
+    groups <- lapply(tied_days, function(day) out[out$castaway_day == day, ])
 
-    problems <- purrr::map_chr(tied_days, function(day) {
-        grp <- out[out$castaway_day == day, ]
-        if (!anyNA(grp$castaway_tie_breaker) && !anyDuplicated(grp$castaway_tie_breaker)) return(NA_character_)
-        glue::glue("Day {day}: {toString(grp$castaway_id)} need distinct tie-breakers (1 = lasted longest)")
-    })
-    problems[!is.na(problems)]
+    missing <- Filter(function(grp) anyNA(grp$castaway_tie_breaker), groups)
+    true_ties <- Filter(function(grp) !anyNA(grp$castaway_tie_breaker) && anyDuplicated(grp$castaway_tie_breaker), groups)
+
+    list(
+        errors = vapply(missing, function(grp) as.character(glue::glue(
+            "Day {grp$castaway_day[1]}: {toString(grp$castaway_id)} each need a tie-breaker (1 = lasted longest; use the same number for a true tie)"
+        )), character(1)),
+        warnings = unlist(lapply(true_ties, function(grp) {
+            tb <- grp$castaway_tie_breaker
+            tied <- tb[duplicated(tb)]
+            vapply(unique(tied), function(t) as.character(glue::glue(
+                "Day {grp$castaway_day[1]}: {toString(grp$castaway_id[tb == t])} share tie-breaker {t}, a true tie. Tied pool winners split the pot."
+            )), character(1))
+        }))
+    )
 }
 
 

@@ -215,7 +215,10 @@ admin_suggest_from_fandom <- function(castaways, szn, fandom_castaways, final_da
     }
     finalists <- is.na(matched$day)
     if (sum(finalists) > 2) {
-        warnings <- c(warnings, "Check the runner-up order (tie-breakers 2, 3) against the jury vote before applying.")
+        warnings <- c(warnings, paste(
+            "Check the runner-up order (tie-breakers 2, 3) against the jury vote before applying.",
+            "If runners-up got the same number of votes, it's a true tie: give them the same tie-breaker."
+        ))
     }
     list(
         castaways = dplyr::mutate(matched, day = dplyr::if_else(finalists, final_day, day)),

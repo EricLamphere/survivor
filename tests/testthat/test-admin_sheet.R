@@ -60,12 +60,13 @@ test_that("a day earlier than the latest recorded day needs allow_corrections", 
     expect_true(res$ok)
 })
 
-test_that("same-day eliminations need distinct tie-breakers, including existing records", {
+test_that("same-day eliminations need tie-breakers, including existing records", {
     res <- admin_plan_eliminations(fixture_castaways(), 99, changes(list("cy", 6)))
     expect_match(res$errors, "Day 6.*bo.*cy|Day 6.*cy.*bo", all = FALSE)
 
     res <- admin_plan_eliminations(fixture_castaways(), 99, changes(list("cy", 6, 1), list("bo", 6, 1)), allow_corrections = TRUE)
-    expect_match(res$errors, "distinct", all = FALSE)
+    expect_true(res$ok) # equal tie-breakers = a true tie
+    expect_match(res$warnings, "true tie", all = FALSE)
 
     res <- admin_plan_eliminations(fixture_castaways(), 99, changes(list("cy", 6, 1), list("bo", 6, 2)), allow_corrections = TRUE)
     expect_true(res$ok)
@@ -102,4 +103,15 @@ test_that("filling in a missing tie-breaker on a recorded castaway is not a corr
     cast$castaway_tie_breaker[cast$castaway_id == "bo"] <- 1
     res <- admin_plan_eliminations(cast, 99, changes(list("cy", 6, 1), list("bo", 6, 2)))
     expect_match(res$errors, "already recorded", all = FALSE, ignore.case = TRUE)
+})
+
+test_that("equal tie-breakers on the same day record a true tie, with a warning", {
+    tie_finale <- changes(list("cy", 7), list("di", 9), list("ed", 12, 2), list("fay", 12, 2), list("gus", 12, 1))
+    res <- admin_plan_eliminations(fixture_castaways(), 99, tie_finale)
+    expect_true(res$ok)
+    expect_match(res$warnings, "ed, fay.*true tie", all = FALSE)
+
+    # a missing tie-breaker is still an error
+    res <- admin_plan_eliminations(fixture_castaways(), 99, changes(list("cy", 6)))
+    expect_false(res$ok)
 })

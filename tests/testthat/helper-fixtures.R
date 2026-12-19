@@ -22,3 +22,37 @@ changes <- function(...) {
 read_fixture <- function(name) {
     paste(readLines(test_path("fixtures", name), warn = FALSE), collapse = "\n")
 }
+
+# A processed season (shape of `process_seasons()` output) for scoring tests.
+# days/tbs are per castaway; picked_by maps castaway -> participant (NA = unpicked)
+fixture_season_tbl <- function(days, tbs, picked_by, season = 99, cost = 1, bonus = 5) {
+    n <- length(days)
+    ids <- paste0("c", seq_len(n))
+    dplyr::tibble(
+        season = season,
+        season_name = NA_character_,
+        season_cost_per_day = cost,
+        season_sole_survivor_bonus = bonus,
+        participant_id = picked_by,
+        participant_first = ifelse(is.na(picked_by), NA, toupper(picked_by)),
+        participant_last = ifelse(is.na(picked_by), NA, "Last"),
+        castaway_id = ids,
+        castaway_name = paste("Castaway", ids),
+        castaway_day = days,
+        castaway_tie_breaker = tbs
+    )
+}
+
+# Finished season: c1 sole survivor (unpicked), c2/c3 true tie for runner-up
+# (picked by a and b), c4 out day 20 (picked by c), c5 out day 10 (picked by d)
+fixture_tied_finale <- function() {
+    fixture_season_tbl(
+        days = c(26, 26, 26, 20, 10),
+        tbs = c(1, 2, 2, NA, NA),
+        picked_by = c(NA, "a", "b", "c", "d")
+    )
+}
+
+score <- function(tbl) {
+    tbl |> calculate_castaway_fields() |> calculate_participant_fields()
+}
